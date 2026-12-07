@@ -22,7 +22,7 @@
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--canvas); color: var(--ink); }
     button { font: inherit; }
-    .page { max-width: 1180px; margin: 0 auto; padding: 36px 24px 56px; }
+    .page { max-width: 1380px; margin: 0 auto; padding: 36px 24px 56px; }
     header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
     .eyebrow { margin: 0 0 8px; color: var(--green); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
     h1 { margin: 0; font-size: clamp(30px, 4vw, 42px); letter-spacing: -.04em; line-height: 1.05; }
@@ -33,7 +33,7 @@
       box-shadow: 0 2px 5px #1d2d280a;
     }
     .reset:hover { border-color: #b7c9bd; background: #fbfdfb; }
-    .layout { display: grid; grid-template-columns: minmax(245px, 300px) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .layout { display: grid; grid-template-columns: minmax(190px, .72fr) minmax(420px, 2fr) minmax(190px, .72fr); gap: 18px; align-items: start; }
     .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: 0 8px 24px #1d2d2808; }
     .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 14px; }
     .panel-head h2 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
@@ -48,6 +48,10 @@
     .number:hover { transform: translateY(-1px); border-color: #8fbea0; background: #e7f3e9; }
     .number.selected { outline: 3px solid #f0c75f; outline-offset: 1px; background: #fff8e4; }
     .number:active { cursor: grabbing; }
+    .object-pool { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .object-chip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 68px; padding: 6px 3px; }
+    .object-mark { font-size: 24px; line-height: 1; }
+    .object-name { color: var(--muted); font-size: 10px; font-weight: 700; }
     .board-panel { min-width: 0; }
     .board-head { align-items: flex-start; }
     .board-head-copy { min-width: 0; }
@@ -79,11 +83,13 @@
       .page { padding: 26px 16px 40px; }
       .layout { grid-template-columns: 1fr; }
       .pool { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+      .object-pool { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     }
     @media (max-width: 520px) {
       header { flex-direction: column; margin-bottom: 20px; }
       .reset { align-self: stretch; }
       .pool { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .object-pool { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .board { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 4px 10px 14px; }
       .slot { min-height: 84px; padding: 23px 6px 6px; }
       .panel-head { padding-left: 14px; padding-right: 14px; }
@@ -105,13 +111,13 @@
     </header>
 
     <div class="layout">
-      <section class="panel" aria-labelledby="pool-title">
+      <section class="panel" aria-labelledby="objects-title">
         <div class="panel-head">
-          <h2 id="pool-title">Number pool</h2>
-          <span class="count">1–50</span>
+          <h2 id="objects-title">Objects</h2>
+          <span class="count">12 objects</span>
         </div>
-        <p class="pool-note">Drag a number into a square, or select it and tap a square. The pool stays here so you can use numbers again.</p>
-        <div class="pool" id="pool" aria-label="Numbers 1 through 50"></div>
+        <p class="pool-note">Drag an object into a square, or select it and tap a square. Objects stay in the pool and can be reused.</p>
+        <div class="pool object-pool" id="object-pool" aria-label="Pool of countable objects"></div>
       </section>
 
       <section class="panel board-panel" aria-labelledby="board-title">
@@ -123,7 +129,16 @@
           <span class="count">50 squares</span>
         </div>
         <div class="board" id="board" aria-label="Board with 50 squares"></div>
-        <p class="status" id="status" aria-live="polite">Select or drag a number to get started.</p>
+        <p class="status" id="status" aria-live="polite">Choose a number or object, then add it to any square.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="numbers-title">
+        <div class="panel-head">
+          <h2 id="numbers-title">Numbers</h2>
+          <span class="count">1–50</span>
+        </div>
+        <p class="pool-note">Drag a number into a square, or select it and tap a square. Numbers stay in the pool and can be reused.</p>
+        <div class="pool" id="number-pool" aria-label="Numbers 1 through 50"></div>
       </section>
     </div>
   </main>
@@ -131,13 +146,28 @@
   <script>
     (function () {
       const STORAGE_KEY = "number-board-v1";
-      const pool = document.getElementById("pool");
+      const OBJECTS = [
+        { key: "apple", name: "Apple", emoji: "🍎" },
+        { key: "star", name: "Star", emoji: "⭐" },
+        { key: "car", name: "Car", emoji: "🚗" },
+        { key: "fish", name: "Fish", emoji: "🐟" },
+        { key: "banana", name: "Banana", emoji: "🍌" },
+        { key: "dog", name: "Dog", emoji: "🐶" },
+        { key: "ball", name: "Ball", emoji: "⚽" },
+        { key: "flower", name: "Flower", emoji: "🌼" },
+        { key: "frog", name: "Frog", emoji: "🐸" },
+        { key: "teddy", name: "Teddy", emoji: "🧸" },
+        { key: "butterfly", name: "Butterfly", emoji: "🦋" },
+        { key: "pencil", name: "Pencil", emoji: "✏️" }
+      ];
+      const numberPool = document.getElementById("number-pool");
+      const objectPool = document.getElementById("object-pool");
       const board = document.getElementById("board");
       const summary = document.getElementById("summary");
       const status = document.getElementById("status");
       const reset = document.getElementById("reset");
       let squares = readSaved();
-      let selectedNumber = null;
+      let selectedPoolItem = null;
       let selectedPlacement = null;
 
       function readSaved() {
@@ -147,9 +177,15 @@
             return parsed.map(function (items) {
               if (!Array.isArray(items)) return [];
               return items.filter(function (item) {
-                return item && Number.isInteger(item.value) && item.value >= 1 && item.value <= 50;
+                if (!item || typeof item !== "object") return false;
+                if (item.kind === "object") return OBJECTS.some(function (object) { return object.key === item.key; });
+                return Number.isInteger(item.value) && item.value >= 1 && item.value <= 50;
               }).map(function (item) {
-                return { id: String(item.id || makeId()), value: item.value };
+                if (item.kind === "object") {
+                  const object = OBJECTS.find(function (candidate) { return candidate.key === item.key; });
+                  return { id: String(item.id || makeId()), kind: "object", key: object.key, name: object.name, emoji: object.emoji };
+                }
+                return { id: String(item.id || makeId()), kind: "number", value: item.value };
               });
             });
           }
@@ -171,36 +207,84 @@
       }
 
       function clearSelection() {
-        selectedNumber = null;
+        selectedPoolItem = null;
         selectedPlacement = null;
       }
 
-      function render() {
-        pool.replaceChildren();
-        for (let value = 1; value <= 50; value += 1) {
-          const chip = document.createElement("button");
-          chip.type = "button";
-          chip.className = "number" + (selectedNumber === value ? " selected" : "");
-          chip.textContent = value;
-          chip.draggable = true;
-          chip.setAttribute("aria-label", "Number " + value + (selectedNumber === value ? ", selected" : ""));
-          chip.setAttribute("aria-pressed", selectedNumber === value ? "true" : "false");
-          chip.dataset.value = value;
-          pool.appendChild(chip);
+      function isSelected(payload) {
+        return selectedPoolItem && selectedPoolItem.kind === payload.kind &&
+          (payload.kind === "number" ? selectedPoolItem.value === payload.value : selectedPoolItem.key === payload.key);
+      }
+
+      function makePoolButton(payload) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = (payload.kind === "number" ? "number" : "number object-chip") + " pool-item" +
+          (isSelected(payload) ? " selected" : "");
+        chip.draggable = true;
+        chip.dataset.kind = payload.kind;
+        if (payload.kind === "number") {
+          chip.dataset.value = payload.value;
+          chip.textContent = payload.value;
+          chip.setAttribute("aria-label", "Number " + payload.value + (isSelected(payload) ? ", selected" : ""));
+        } else {
+          chip.dataset.key = payload.key;
+          chip.dataset.name = payload.name;
+          chip.dataset.emoji = payload.emoji;
+          const mark = document.createElement("span");
+          mark.className = "object-mark";
+          mark.setAttribute("aria-hidden", "true");
+          mark.textContent = payload.emoji;
+          const name = document.createElement("span");
+          name.className = "object-name";
+          name.textContent = payload.name;
+          chip.append(mark, name);
+          chip.setAttribute("aria-label", payload.name + (isSelected(payload) ? ", selected" : ""));
         }
+        chip.setAttribute("aria-pressed", isSelected(payload) ? "true" : "false");
+        return chip;
+      }
+
+      function payloadFromPoolElement(element) {
+        if (element.dataset.kind === "number") {
+          return { kind: "number", value: Number(element.dataset.value) };
+        }
+        const object = OBJECTS.find(function (candidate) { return candidate.key === element.dataset.key; });
+        return object ? { kind: "object", key: object.key, name: object.name, emoji: object.emoji } : null;
+      }
+
+      function describe(payload) {
+        return payload.kind === "number" ? String(payload.value) : payload.emoji + " " + payload.name;
+      }
+
+      function render() {
+        numberPool.replaceChildren();
+        for (let value = 1; value <= 50; value += 1) {
+          numberPool.appendChild(makePoolButton({ kind: "number", value: value }));
+        }
+
+        objectPool.replaceChildren();
+        OBJECTS.forEach(function (object) {
+          objectPool.appendChild(makePoolButton({ kind: "object", key: object.key, name: object.name, emoji: object.emoji }));
+        });
 
         board.replaceChildren();
         let filled = 0;
-        let total = 0;
+        let numberCount = 0;
+        let objectCount = 0;
         squares.forEach(function (items, index) {
           if (items.length) filled += 1;
-          total += items.length;
+          items.forEach(function (item) {
+            if (item.kind === "object") objectCount += 1;
+            else numberCount += 1;
+          });
+
           const slot = document.createElement("div");
           slot.className = "slot";
           slot.tabIndex = 0;
           slot.dataset.slot = index;
           slot.setAttribute("role", "group");
-          slot.setAttribute("aria-label", "Square " + (index + 1) + (items.length ? ", " + items.length + (items.length === 1 ? " number" : " numbers") : ", empty"));
+          slot.setAttribute("aria-label", "Square " + (index + 1) + (items.length ? ", " + items.length + (items.length === 1 ? " item" : " items") : ", empty"));
           const label = document.createElement("span");
           label.className = "slot-number";
           label.textContent = String(index + 1).padStart(2, "0");
@@ -217,18 +301,19 @@
               placed.className = "placed" + (selectedPlacement === item.id ? " selected" : "");
               placed.draggable = true;
               placed.dataset.placement = item.id;
-              placed.dataset.value = item.value;
               placed.setAttribute("role", "button");
               placed.setAttribute("tabindex", "0");
-              placed.setAttribute("aria-label", "Number " + item.value + " in square " + (index + 1) + ". Select to move, or remove.");
+              placed.setAttribute("aria-label", describe(item) + " in square " + (index + 1) + ". Select to move, or remove.");
+
               const text = document.createElement("span");
               text.className = "placed-label";
-              text.textContent = item.value;
+              text.textContent = item.kind === "object" ? item.emoji + " " + item.name : item.value;
+
               const remove = document.createElement("button");
               remove.type = "button";
               remove.className = "remove";
               remove.dataset.remove = item.id;
-              remove.setAttribute("aria-label", "Remove " + item.value + " from square " + (index + 1));
+              remove.setAttribute("aria-label", "Remove " + describe(item) + " from square " + (index + 1));
               remove.textContent = "×";
               placed.append(text, remove);
               slot.appendChild(placed);
@@ -236,15 +321,19 @@
           }
           board.appendChild(slot);
         });
-        summary.textContent = filled + " of 50 squares filled · " + total + " number" + (total === 1 ? "" : "s") + " placed";
+        const total = numberCount + objectCount;
+        summary.textContent = filled + " of 50 squares filled · " + numberCount + " numbers · " + objectCount + " objects";
       }
 
-      function addNumber(value, index) {
-        squares[index].push({ id: makeId(), value: value });
-        clearSelection();
+      function addItem(payload, index) {
+        if (!payload || index < 0 || index >= squares.length) return;
+        const item = payload.kind === "number"
+          ? { id: makeId(), kind: "number", value: payload.value }
+          : { id: makeId(), kind: "object", key: payload.key, name: payload.name, emoji: payload.emoji };
+        squares[index].push(item);
         save();
         render();
-        setStatus("Added " + value + " to square " + (index + 1) + ".");
+        setStatus("Added " + describe(item) + " to square " + (index + 1) + ". It remains in the pool.");
       }
 
       function movePlacement(id, targetIndex) {
@@ -258,13 +347,13 @@
         clearSelection();
         save();
         render();
-        setStatus("Moved " + item.value + " to square " + (targetIndex + 1) + ".");
+        setStatus("Moved " + describe(item) + " to square " + (targetIndex + 1) + ".");
       }
 
       function placeOn(index, payload) {
         if (!payload) return;
-        if (payload.type === "number") addNumber(payload.value, index);
-        if (payload.type === "placement") movePlacement(payload.id, index);
+        if (payload.kind === "placement") movePlacement(payload.id, index);
+        else addItem(payload, index);
       }
 
       function findPlacement(id) {
@@ -274,23 +363,25 @@
         return -1;
       }
 
-      pool.addEventListener("click", function (event) {
-        const chip = event.target.closest(".number");
-        if (!chip) return;
-        selectedNumber = Number(chip.dataset.value);
+      function selectPlacement(id) {
+        selectedPlacement = id;
+        selectedPoolItem = null;
+        render();
+        const source = findPlacement(id);
+        if (source >= 0) setStatus("Item selected from square " + (source + 1) + ". Choose another square to move it.");
+      }
+
+      function handlePoolClick(event) {
+        const chip = event.target.closest(".pool-item");
+        if (!chip) return false;
+        selectedPoolItem = payloadFromPoolElement(chip);
         selectedPlacement = null;
         render();
-        setStatus("Number " + selectedNumber + " selected. Choose a square to add it.");
-      });
+        setStatus(describe(selectedPoolItem) + " selected. Choose a square to add it.");
+        return true;
+      }
 
-      pool.addEventListener("dragstart", function (event) {
-        const chip = event.target.closest(".number");
-        if (!chip) return;
-        event.dataTransfer.setData("text/plain", JSON.stringify({ type: "number", value: Number(chip.dataset.value) }));
-        event.dataTransfer.effectAllowed = "copy";
-      });
-
-      board.addEventListener("click", function (event) {
+      document.addEventListener("click", function (event) {
         const remove = event.target.closest("[data-remove]");
         if (remove) {
           event.stopPropagation();
@@ -302,41 +393,37 @@
           clearSelection();
           save();
           render();
-          setStatus("Number removed. The pool is unchanged.");
+          setStatus("Item removed. Both pools are unchanged.");
           return;
         }
 
+        if (handlePoolClick(event)) return;
+
         const placed = event.target.closest("[data-placement]");
         if (placed) {
-          selectedPlacement = placed.dataset.placement;
-          selectedNumber = null;
-          render();
-          const source = findPlacement(selectedPlacement);
-          setStatus("Number selected from square " + (source + 1) + ". Choose another square to move it.");
+          selectPlacement(placed.dataset.placement);
           return;
         }
 
         const slot = event.target.closest("[data-slot]");
         if (!slot) return;
         const index = Number(slot.dataset.slot);
-        if (selectedNumber !== null) addNumber(selectedNumber, index);
-        else if (selectedPlacement !== null) movePlacement(selectedPlacement, index);
+        if (selectedPoolItem) addItem(selectedPoolItem, index);
+        else if (selectedPlacement) movePlacement(selectedPlacement, index);
       });
 
-      board.addEventListener("keydown", function (event) {
-        const slot = event.target.closest("[data-slot]");
-        if (slot && (event.key === "Enter" || event.key === " ")) {
-          event.preventDefault();
-          const index = Number(slot.dataset.slot);
-          if (selectedNumber !== null) addNumber(selectedNumber, index);
-          else if (selectedPlacement !== null) movePlacement(selectedPlacement, index);
+      document.addEventListener("dragstart", function (event) {
+        const chip = event.target.closest(".pool-item");
+        if (chip) {
+          const payload = payloadFromPoolElement(chip);
+          if (!payload) return;
+          event.dataTransfer.setData("text/plain", JSON.stringify(payload));
+          event.dataTransfer.effectAllowed = "copy";
+          return;
         }
-      });
-
-      board.addEventListener("dragstart", function (event) {
         const placed = event.target.closest("[data-placement]");
         if (!placed) return;
-        event.dataTransfer.setData("text/plain", JSON.stringify({ type: "placement", id: placed.dataset.placement }));
+        event.dataTransfer.setData("text/plain", JSON.stringify({ kind: "placement", id: placed.dataset.placement }));
         event.dataTransfer.effectAllowed = "move";
       });
 
@@ -359,7 +446,23 @@
         slot.classList.remove("over");
         try {
           placeOn(Number(slot.dataset.slot), JSON.parse(event.dataTransfer.getData("text/plain")));
-        } catch (error) { setStatus("That number could not be placed. Please try again."); }
+        } catch (error) { setStatus("That item could not be placed. Please try again."); }
+      });
+
+      board.addEventListener("keydown", function (event) {
+        const placed = event.target.closest("[data-placement]");
+        if (placed && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          selectPlacement(placed.dataset.placement);
+          return;
+        }
+        const slot = event.target.closest("[data-slot]");
+        if (slot && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          const index = Number(slot.dataset.slot);
+          if (selectedPoolItem) addItem(selectedPoolItem, index);
+          else if (selectedPlacement) movePlacement(selectedPlacement, index);
+        }
       });
 
       reset.addEventListener("click", function () {
@@ -367,7 +470,7 @@
         clearSelection();
         save();
         render();
-        setStatus("Board reset. Your number pool is still ready.");
+        setStatus("Board reset. Both pools are still ready.");
       });
 
       render();
