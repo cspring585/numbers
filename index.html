@@ -63,7 +63,6 @@
       transition: border-color .12s ease, background .12s ease, box-shadow .12s ease;
     }
     .slot.over, .slot:focus-visible { border-color: var(--green); background: #edf7ee; box-shadow: 0 0 0 3px #28725a1a; outline: none; }
-    .slot-number { position: absolute; top: 7px; left: 9px; color: #8a9890; font-size: 10px; font-weight: 800; letter-spacing: .06em; }
     .slot-hint { margin: auto 0; color: #9aa69e; text-align: center; font-size: 12px; }
     .placed {
       display: flex; align-items: center; justify-content: space-between; gap: 5px; min-height: 28px;
@@ -236,9 +235,7 @@
           mark.setAttribute("aria-hidden", "true");
           mark.textContent = payload.emoji;
           const name = document.createElement("span");
-          name.className = "object-name";
-          name.textContent = payload.name;
-          chip.append(mark, name);
+          chip.append(mark);
           chip.setAttribute("aria-label", payload.name + (isSelected(payload) ? ", selected" : ""));
         }
         chip.setAttribute("aria-pressed", isSelected(payload) ? "true" : "false");
@@ -254,7 +251,7 @@
       }
 
       function describe(payload) {
-        return payload.kind === "number" ? String(payload.value) : payload.emoji + " " + payload.name;
+        return payload.kind === "number" ? String(payload.value) : payload.emoji;
       }
 
       function render() {
@@ -284,18 +281,8 @@
           slot.tabIndex = 0;
           slot.dataset.slot = index;
           slot.setAttribute("role", "group");
-          slot.setAttribute("aria-label", "Square " + (index + 1) + (items.length ? ", " + items.length + (items.length === 1 ? " item" : " items") : ", empty"));
-          const label = document.createElement("span");
-          label.className = "slot-number";
-          label.textContent = String(index + 1).padStart(2, "0");
-          slot.appendChild(label);
-
-          if (!items.length) {
-            const hint = document.createElement("span");
-            hint.className = "slot-hint";
-            hint.textContent = "Drop here";
-            slot.appendChild(hint);
-          } else {
+          slot.setAttribute("aria-label", items.length ? items.length + (items.length === 1 ? " item" : " items") : "Empty square");
+          if (items.length) {
             items.forEach(function (item) {
               const placed = document.createElement("div");
               placed.className = "placed" + (selectedPlacement === item.id ? " selected" : "");
@@ -303,17 +290,17 @@
               placed.dataset.placement = item.id;
               placed.setAttribute("role", "button");
               placed.setAttribute("tabindex", "0");
-              placed.setAttribute("aria-label", describe(item) + " in square " + (index + 1) + ". Select to move, or remove.");
+              placed.setAttribute("aria-label", (item.kind === "object" ? item.name : "Number " + item.value) + " in square. Select to move, or remove.");
 
               const text = document.createElement("span");
               text.className = "placed-label";
-              text.textContent = item.kind === "object" ? item.emoji + " " + item.name : item.value;
+              text.textContent = item.kind === "object" ? item.emoji : item.value;
 
               const remove = document.createElement("button");
               remove.type = "button";
               remove.className = "remove";
               remove.dataset.remove = item.id;
-              remove.setAttribute("aria-label", "Remove " + describe(item) + " from square " + (index + 1));
+              remove.setAttribute("aria-label", "Remove " + (item.kind === "object" ? item.name : "number " + item.value) + " from square");
               remove.textContent = "×";
               placed.append(text, remove);
               slot.appendChild(placed);
