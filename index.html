@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f2">
+  <title>Number Board</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2d28;
+      --muted: #687771;
+      --line: #dfe6df;
+      --green: #28725a;
+      --green-dark: #1e5945;
+      --mint: #eaf4ed;
+      --paper: #ffffff;
+      --canvas: #f5f7f2;
+      --gold: #f4c86a;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); }
+    button { font: inherit; }
+    .page { max-width: 1180px; margin: 0 auto; padding: 36px 24px 56px; }
+    header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
+    .eyebrow { margin: 0 0 8px; color: var(--green); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(30px, 4vw, 42px); letter-spacing: -.04em; line-height: 1.05; }
+    .intro { margin: 10px 0 0; max-width: 580px; color: var(--muted); line-height: 1.55; }
+    .reset {
+      flex: 0 0 auto; border: 1px solid var(--line); border-radius: 12px; background: var(--paper);
+      padding: 11px 15px; color: var(--ink); font-weight: 700; cursor: pointer;
+      box-shadow: 0 2px 5px #1d2d280a;
+    }
+    .reset:hover { border-color: #b7c9bd; background: #fbfdfb; }
+    .layout { display: grid; grid-template-columns: minmax(245px, 300px) minmax(0, 1fr); gap: 20px; align-items: start; }
+    .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: 0 8px 24px #1d2d2808; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 14px; }
+    .panel-head h2 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+    .count { border-radius: 999px; background: var(--mint); padding: 5px 9px; color: var(--green-dark); font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .pool-note { margin: 0; padding: 0 20px 14px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .pool { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 0 16px 18px; }
+    .number {
+      display: grid; place-items: center; min-height: 42px; border: 1px solid #d7e8da; border-radius: 11px;
+      background: #f1f8f1; color: var(--green-dark); font-weight: 800; cursor: grab; user-select: none;
+      transition: transform .12s ease, background .12s ease, border-color .12s ease, box-shadow .12s ease;
+    }
+    .number:hover { transform: translateY(-1px); border-color: #8fbea0; background: #e7f3e9; }
+    .number.selected { outline: 3px solid #f0c75f; outline-offset: 1px; background: #fff8e4; }
+    .number:active { cursor: grabbing; }
+    .board-panel { min-width: 0; }
+    .board-head { align-items: flex-start; }
+    .board-head-copy { min-width: 0; }
+    .board-head p { margin: 5px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 4px 18px 20px; }
+    .slot {
+      position: relative; display: flex; flex-direction: column; gap: 7px; min-height: 98px; padding: 24px 8px 8px;
+      border: 1px dashed #cbd8ce; border-radius: 13px; background: #fafbf8;
+      transition: border-color .12s ease, background .12s ease, box-shadow .12s ease;
+    }
+    .slot.over, .slot:focus-visible { border-color: var(--green); background: #edf7ee; box-shadow: 0 0 0 3px #28725a1a; outline: none; }
+    .slot-number { position: absolute; top: 7px; left: 9px; color: #8a9890; font-size: 10px; font-weight: 800; letter-spacing: .06em; }
+    .slot-hint { margin: auto 0; color: #9aa69e; text-align: center; font-size: 12px; }
+    .placed {
+      display: flex; align-items: center; justify-content: space-between; gap: 5px; min-height: 28px;
+      border: 1px solid #cde3d1; border-radius: 8px; background: #eaf4ed; padding: 3px 5px 3px 9px;
+      color: var(--green-dark); font-size: 13px; font-weight: 800; cursor: grab; user-select: none;
+    }
+    .placed.selected { outline: 3px solid #f0c75f; outline-offset: 1px; }
+    .placed-label { flex: 1; text-align: center; }
+    .remove {
+      display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 6px;
+      background: transparent; color: #60776a; font-size: 17px; line-height: 1; cursor: pointer;
+    }
+    .remove:hover { background: #d7eadb; color: #173d2e; }
+    .empty-state { display: none; padding: 28px 20px 34px; color: var(--muted); text-align: center; font-size: 14px; }
+    .status { min-height: 21px; margin: 0; padding: 0 20px 16px; color: var(--green-dark); font-size: 13px; }
+    @media (max-width: 800px) {
+      .page { padding: 26px 16px 40px; }
+      .layout { grid-template-columns: 1fr; }
+      .pool { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      header { flex-direction: column; margin-bottom: 20px; }
+      .reset { align-self: stretch; }
+      .pool { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .board { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 4px 10px 14px; }
+      .slot { min-height: 84px; padding: 23px 6px 6px; }
+      .panel-head { padding-left: 14px; padding-right: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div>
+        <p class="eyebrow">Number activity</p>
+        <h1>Number Board</h1>
+        <p class="intro">Choose a number, then add it to any square. You can reuse numbers and put several in the same square.</p>
+      </div>
+      <button class="reset" id="reset" type="button">Reset board</button>
+    </header>
+
+    <div class="layout">
+      <section class="panel" aria-labelledby="pool-title">
+        <div class="panel-head">
+          <h2 id="pool-title">Number pool</h2>
+          <span class="count">1–50</span>
+        </div>
+        <p class="pool-note">Drag a number into a square, or select it and tap a square. The pool stays here so you can use numbers again.</p>
+        <div class="pool" id="pool" aria-label="Numbers 1 through 50"></div>
+      </section>
+
+      <section class="panel board-panel" aria-labelledby="board-title">
+        <div class="panel-head board-head">
+          <div class="board-head-copy">
+            <h2 id="board-title">Your squares</h2>
+            <p id="summary">50 empty squares</p>
+          </div>
+          <span class="count">50 squares</span>
+        </div>
+        <div class="board" id="board" aria-label="Board with 50 squares"></div>
+        <p class="status" id="status" aria-live="polite">Select or drag a number to get started.</p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "number-board-v1";
+      const pool = document.getElementById("pool");
+      const board = document.getElementById("board");
+      const summary = document.getElementById("summary");
+      const status = document.getElementById("status");
+      const reset = document.getElementById("reset");
+      let squares = readSaved();
+      let selectedNumber = null;
+      let selectedPlacement = null;
+
+      function readSaved() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          if (Array.isArray(parsed) && parsed.length === 50) {
+            return parsed.map(function (items) {
+              if (!Array.isArray(items)) return [];
+              return items.filter(function (item) {
+                return item && Number.isInteger(item.value) && item.value >= 1 && item.value <= 50;
+              }).map(function (item) {
+                return { id: String(item.id || makeId()), value: item.value };
+              });
+            });
+          }
+        } catch (error) { /* Start with a clean board if saved data is unavailable. */ }
+        return Array.from({ length: 50 }, function () { return []; });
+      }
+
+      function makeId() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      }
+
+      function save() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(squares)); }
+        catch (error) { setStatus("This browser could not save the board on this device."); }
+      }
+
+      function setStatus(message) {
+        status.textContent = message;
+      }
+
+      function clearSelection() {
+        selectedNumber = null;
+        selectedPlacement = null;
+      }
+
+      function render() {
+        pool.replaceChildren();
+        for (let value = 1; value <= 50; value += 1) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "number" + (selectedNumber === value ? " selected" : "");
+          chip.textContent = value;
+          chip.draggable = true;
+          chip.setAttribute("aria-label", "Number " + value + (selectedNumber === value ? ", selected" : ""));
+          chip.setAttribute("aria-pressed", selectedNumber === value ? "true" : "false");
+          chip.dataset.value = value;
+          pool.appendChild(chip);
+        }
+
+        board.replaceChildren();
+        let filled = 0;
+        let total = 0;
+        squares.forEach(function (items, index) {
+          if (items.length) filled += 1;
+          total += items.length;
+          const slot = document.createElement("div");
+          slot.className = "slot";
+          slot.tabIndex = 0;
+          slot.dataset.slot = index;
+          slot.setAttribute("role", "group");
+          slot.setAttribute("aria-label", "Square " + (index + 1) + (items.length ? ", " + items.length + (items.length === 1 ? " number" : " numbers") : ", empty"));
+          const label = document.createElement("span");
+          label.className = "slot-number";
+          label.textContent = String(index + 1).padStart(2, "0");
+          slot.appendChild(label);
+
+          if (!items.length) {
+            const hint = document.createElement("span");
+            hint.className = "slot-hint";
+            hint.textContent = "Drop here";
+            slot.appendChild(hint);
+          } else {
+            items.forEach(function (item) {
+              const placed = document.createElement("div");
+              placed.className = "placed" + (selectedPlacement === item.id ? " selected" : "");
+              placed.draggable = true;
+              placed.dataset.placement = item.id;
+              placed.dataset.value = item.value;
+              placed.setAttribute("role", "button");
+              placed.setAttribute("tabindex", "0");
+              placed.setAttribute("aria-label", "Number " + item.value + " in square " + (index + 1) + ". Select to move, or remove.");
+              const text = document.createElement("span");
+              text.className = "placed-label";
+              text.textContent = item.value;
+              const remove = document.createElement("button");
+              remove.type = "button";
+              remove.className = "remove";
+              remove.dataset.remove = item.id;
+              remove.setAttribute("aria-label", "Remove " + item.value + " from square " + (index + 1));
+              remove.textContent = "×";
+              placed.append(text, remove);
+              slot.appendChild(placed);
+            });
+          }
+          board.appendChild(slot);
+        });
+        summary.textContent = filled + " of 50 squares filled · " + total + " number" + (total === 1 ? "" : "s") + " placed";
+      }
+
+      function addNumber(value, index) {
+        squares[index].push({ id: makeId(), value: value });
+        clearSelection();
+        save();
+        render();
+        setStatus("Added " + value + " to square " + (index + 1) + ".");
+      }
+
+      function movePlacement(id, targetIndex) {
+        let item = null;
+        squares.forEach(function (items) {
+          const found = items.findIndex(function (entry) { return entry.id === id; });
+          if (found !== -1) item = items.splice(found, 1)[0];
+        });
+        if (!item) return;
+        squares[targetIndex].push(item);
+        clearSelection();
+        save();
+        render();
+        setStatus("Moved " + item.value + " to square " + (targetIndex + 1) + ".");
+      }
+
+      function placeOn(index, payload) {
+        if (!payload) return;
+        if (payload.type === "number") addNumber(payload.value, index);
+        if (payload.type === "placement") movePlacement(payload.id, index);
+      }
+
+      function findPlacement(id) {
+        for (let index = 0; index < squares.length; index += 1) {
+          if (squares[index].some(function (item) { return item.id === id; })) return index;
+        }
+        return -1;
+      }
+
+      pool.addEventListener("click", function (event) {
+        const chip = event.target.closest(".number");
+        if (!chip) return;
+        selectedNumber = Number(chip.dataset.value);
+        selectedPlacement = null;
+        render();
+        setStatus("Number " + selectedNumber + " selected. Choose a square to add it.");
+      });
+
+      pool.addEventListener("dragstart", function (event) {
+        const chip = event.target.closest(".number");
+        if (!chip) return;
+        event.dataTransfer.setData("text/plain", JSON.stringify({ type: "number", value: Number(chip.dataset.value) }));
+        event.dataTransfer.effectAllowed = "copy";
+      });
+
+      board.addEventListener("click", function (event) {
+        const remove = event.target.closest("[data-remove]");
+        if (remove) {
+          event.stopPropagation();
+          const id = remove.dataset.remove;
+          squares.forEach(function (items) {
+            const found = items.findIndex(function (item) { return item.id === id; });
+            if (found !== -1) items.splice(found, 1);
+          });
+          clearSelection();
+          save();
+          render();
+          setStatus("Number removed. The pool is unchanged.");
+          return;
+        }
+
+        const placed = event.target.closest("[data-placement]");
+        if (placed) {
+          selectedPlacement = placed.dataset.placement;
+          selectedNumber = null;
+          render();
+          const source = findPlacement(selectedPlacement);
+          setStatus("Number selected from square " + (source + 1) + ". Choose another square to move it.");
+          return;
+        }
+
+        const slot = event.target.closest("[data-slot]");
+        if (!slot) return;
+        const index = Number(slot.dataset.slot);
+        if (selectedNumber !== null) addNumber(selectedNumber, index);
+        else if (selectedPlacement !== null) movePlacement(selectedPlacement, index);
+      });
+
+      board.addEventListener("keydown", function (event) {
+        const slot = event.target.closest("[data-slot]");
+        if (slot && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          const index = Number(slot.dataset.slot);
+          if (selectedNumber !== null) addNumber(selectedNumber, index);
+          else if (selectedPlacement !== null) movePlacement(selectedPlacement, index);
+        }
+      });
+
+      board.addEventListener("dragstart", function (event) {
+        const placed = event.target.closest("[data-placement]");
+        if (!placed) return;
+        event.dataTransfer.setData("text/plain", JSON.stringify({ type: "placement", id: placed.dataset.placement }));
+        event.dataTransfer.effectAllowed = "move";
+      });
+
+      board.addEventListener("dragover", function (event) {
+        const slot = event.target.closest("[data-slot]");
+        if (!slot) return;
+        event.preventDefault();
+        slot.classList.add("over");
+      });
+
+      board.addEventListener("dragleave", function (event) {
+        const slot = event.target.closest("[data-slot]");
+        if (slot && !slot.contains(event.relatedTarget)) slot.classList.remove("over");
+      });
+
+      board.addEventListener("drop", function (event) {
+        const slot = event.target.closest("[data-slot]");
+        if (!slot) return;
+        event.preventDefault();
+        slot.classList.remove("over");
+        try {
+          placeOn(Number(slot.dataset.slot), JSON.parse(event.dataTransfer.getData("text/plain")));
+        } catch (error) { setStatus("That number could not be placed. Please try again."); }
+      });
+
+      reset.addEventListener("click", function () {
+        squares = Array.from({ length: 50 }, function () { return []; });
+        clearSelection();
+        save();
+        render();
+        setStatus("Board reset. Your number pool is still ready.");
+      });
+
+      render();
+    }());
+  </script>
+</body>
+</html>
