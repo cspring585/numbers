@@ -61,6 +61,14 @@
       min-height: 98px; padding: 8px; border: 1px solid #cbd8ce; border-radius: 13px; background: #ffffff;
       transition: border-color .12s ease, background .12s ease, box-shadow .12s ease;
     }
+    .slot-mixed {
+      display: grid; grid-template-rows: minmax(84px, 1fr) auto; gap: 4px; min-height: 148px;
+    }
+    .slot-mixed .number-items {
+      position: relative; inset: auto; width: 100%; height: auto; min-height: 84px; padding: 0;
+    }
+    .slot-mixed .object-items { margin: 0; padding: 0; height: auto; }
+
     .number-items {
       position: absolute; inset: 0; z-index: 0; display: flex; align-items: stretch;
       width: 100%; height: 100%; padding: 8px; pointer-events: none;
@@ -123,6 +131,7 @@
       .object-pool { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .board { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 4px 10px 14px; }
       .slot { min-height: 84px; padding: 6px; }
+      .slot-mixed { min-height: 132px; grid-template-rows: minmax(78px, 1fr) auto; }
       .panel-head { padding-left: 14px; padding-right: 14px; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -308,7 +317,9 @@
           });
 
           const slot = document.createElement("div");
-          slot.className = "slot";
+          const hasNumber = items.some(function (item) { return item.kind === "number"; });
+          const hasObject = items.some(function (item) { return item.kind === "object"; });
+          slot.className = "slot" + (hasNumber && hasObject ? " slot-mixed" : "");
           slot.tabIndex = 0;
           slot.dataset.slot = index;
           slot.setAttribute("role", "group");
