@@ -62,13 +62,18 @@
       transition: border-color .12s ease, background .12s ease, box-shadow .12s ease;
     }
     .slot.over, .slot:focus-visible { border-color: var(--green); background: #edf7ee; box-shadow: 0 0 0 3px #28725a1a; outline: none; }
-    .placed {
-      display: flex; align-items: center; justify-content: space-between; gap: 5px; min-height: 28px;
-      border: 1px solid #cde3d1; border-radius: 8px; background: #eaf4ed; padding: 3px 5px 3px 9px;
-      color: var(--green-dark); font-size: 13px; font-weight: 800; cursor: grab; user-select: none;
+    .placed-row {
+      display: flex; align-items: center; align-self: flex-start; gap: 2px; min-height: 28px;
+      cursor: grab; user-select: none;
     }
-    .placed.selected { outline: 3px solid #f0c75f; outline-offset: 1px; }
-    .placed-label { flex: 1; text-align: center; }
+    .placed-row:active { cursor: grabbing; }
+    .placed {
+      display: inline-flex; align-items: center; justify-content: center; min-height: 28px;
+      border: 1px solid #cde3d1; border-radius: 8px; background: #eaf4ed; padding: 3px 9px;
+      color: var(--green-dark); font-size: 13px; font-weight: 800;
+    }
+    .placed-row.selected .placed { outline: 3px solid #f0c75f; outline-offset: 1px; }
+    .placed-label { text-align: center; }
     .remove {
       display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 6px;
       background: transparent; color: #60776a; font-size: 17px; line-height: 1; cursor: pointer;
@@ -281,16 +286,19 @@
           if (items.length) {
             items.forEach(function (item) {
               const placed = document.createElement("div");
-              placed.className = "placed" + (selectedPlacement === item.id ? " selected" : "");
+              placed.className = "placed-row" + (selectedPlacement === item.id ? " selected" : "");
               placed.draggable = true;
               placed.dataset.placement = item.id;
               placed.setAttribute("role", "button");
               placed.setAttribute("tabindex", "0");
               placed.setAttribute("aria-label", (item.kind === "object" ? item.name : "Number " + item.value) + " in square. Select to move, or remove.");
 
+              const badge = document.createElement("span");
+              badge.className = "placed";
               const text = document.createElement("span");
               text.className = "placed-label";
               text.textContent = item.kind === "object" ? item.emoji : item.value;
+              badge.appendChild(text);
 
               const remove = document.createElement("button");
               remove.type = "button";
@@ -298,7 +306,7 @@
               remove.dataset.remove = item.id;
               remove.setAttribute("aria-label", "Remove " + (item.kind === "object" ? item.name : "number " + item.value) + " from square");
               remove.textContent = "×";
-              placed.append(text, remove);
+              placed.append(badge, remove);
               slot.appendChild(placed);
             });
           }
