@@ -93,7 +93,7 @@
     .object-items {
       position: relative; z-index: 2; display: flex; flex-direction: row; flex-wrap: wrap-reverse;
       align-items: flex-end; align-content: flex-start; justify-content: flex-start;
-      gap: 10px; width: 100%; margin-top: auto; padding: 8px;
+      gap: 4px; width: 100%; margin-top: auto; padding: 8px;
     }
     .slot.over, .slot:focus-visible { border-color: var(--green); background: #edf7ee; box-shadow: 0 0 0 3px #28725a1a; outline: none; }
     .placed-row {
@@ -101,7 +101,14 @@
       cursor: grab; user-select: none;
     }
     .placed-row:active { cursor: grabbing; }
-    .object-placement { position: relative; }
+    .object-placement {
+      position: relative; flex: 0 0 calc((100% - 12px) / 4); min-width: 0; min-height: 22px;
+      justify-content: center;
+    }
+    .object-placement .placed {
+      width: 100%; min-height: 22px; padding: 1px 0; font-size: 16px;
+    }
+    .object-placement .placed-label { width: 100%; }
     .object-placement .remove {
       position: absolute; top: -5px; right: -5px; z-index: 1;
       width: 14px; height: 14px; padding: 0; border: 1px solid #cde3d1;
