@@ -77,6 +77,10 @@
       position: absolute; top: -5px; right: -5px; z-index: 1;
       width: 14px; height: 14px; padding: 0; border: 1px solid #cde3d1;
       border-radius: 50%; background: #ffffff; font-size: 12px;
+      visibility: hidden; opacity: 0; pointer-events: none;
+    }
+    .object-placement.selected .remove {
+      visibility: visible; opacity: 1; pointer-events: auto;
     }
     .placed {
       display: inline-flex; align-items: center; justify-content: center; min-height: 28px;
