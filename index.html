@@ -419,7 +419,15 @@
       function handlePoolClick(event) {
         const chip = event.target.closest(".pool-item");
         if (!chip) return false;
-        selectedPoolItem = payloadFromPoolElement(chip);
+        const payload = payloadFromPoolElement(chip);
+        if (isSelected(payload)) {
+          selectedPoolItem = null;
+          selectedPlacement = null;
+          render();
+          setStatus("Selection cleared.");
+          return true;
+        }
+        selectedPoolItem = payload;
         selectedPlacement = null;
         render();
         setStatus(describe(selectedPoolItem) + " selected. Choose a square to add it.");
@@ -448,6 +456,10 @@
         const slotIndex = slot ? Number(slot.dataset.slot) : -1;
         const placed = event.target.closest("[data-placement]");
         if (placed) {
+          if (selectedPoolItem && slot) {
+            addItem(selectedPoolItem, slotIndex);
+            return;
+          }
           if (selectedPlacement && selectedPlacement !== placed.dataset.placement &&
               slotIndex >= 0 && findPlacement(selectedPlacement) !== slotIndex) {
             movePlacement(selectedPlacement, slotIndex);
