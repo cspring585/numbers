@@ -57,14 +57,29 @@
     .board-head p { margin: 5px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
     .board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 4px 18px 20px; }
     .slot {
-      position: relative; display: flex; flex-direction: column; gap: 7px; min-height: 98px; padding: 8px;
-      border: 1px solid #cbd8ce; border-radius: 13px; background: #ffffff;
+      position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 7px;
+      min-height: 98px; padding: 8px; border: 1px solid #cbd8ce; border-radius: 13px; background: #ffffff;
       transition: border-color .12s ease, background .12s ease, box-shadow .12s ease;
     }
-    .number-items { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
+    .number-items {
+      position: absolute; inset: 0; z-index: 0; display: flex; align-items: stretch;
+      width: 100%; height: 100%; padding: 8px; pointer-events: none;
+    }
+    .number-placement {
+      position: relative; display: flex; flex: 1 1 0; align-items: stretch; justify-content: stretch;
+      min-width: 0; pointer-events: auto;
+    }
+    .number-placement .placed {
+      display: grid; place-items: center; width: 100%; height: 100%; min-height: 100%;
+      border: 0; border-radius: 8px; background: transparent; padding: 0;
+      color: var(--green-dark); font-size: clamp(42px, 6vw, 72px); font-weight: 900; line-height: 1;
+    }
+    .number-placement .placed-label { display: grid; place-items: center; width: 100%; height: 100%; }
+    .number-placement .remove { position: absolute; top: 2px; right: 2px; z-index: 2; background: #ffffff; }
     .object-items {
-      display: flex; flex-direction: row; flex-wrap: wrap-reverse; align-items: flex-end;
-      align-content: flex-start; justify-content: flex-start; gap: 10px; width: 100%; margin-top: auto;
+      position: relative; z-index: 2; display: flex; flex-direction: row; flex-wrap: wrap-reverse;
+      align-items: flex-end; align-content: flex-start; justify-content: flex-start;
+      gap: 10px; width: 100%; margin-top: auto; padding: 8px;
     }
     .slot.over, .slot:focus-visible { border-color: var(--green); background: #edf7ee; box-shadow: 0 0 0 3px #28725a1a; outline: none; }
     .placed-row {
@@ -412,17 +427,25 @@
 
         if (handlePoolClick(event)) return;
 
+        const slot = event.target.closest("[data-slot]");
+        const slotIndex = slot ? Number(slot.dataset.slot) : -1;
+        if (slot && selectedPoolItem) {
+          addItem(selectedPoolItem, slotIndex);
+          return;
+        }
+
         const placed = event.target.closest("[data-placement]");
         if (placed) {
+          if (selectedPlacement && slotIndex >= 0 && findPlacement(selectedPlacement) !== slotIndex) {
+            movePlacement(selectedPlacement, slotIndex);
+            return;
+          }
           selectPlacement(placed.dataset.placement);
           return;
         }
 
-        const slot = event.target.closest("[data-slot]");
         if (!slot) return;
-        const index = Number(slot.dataset.slot);
-        if (selectedPoolItem) addItem(selectedPoolItem, index);
-        else if (selectedPlacement) movePlacement(selectedPlacement, index);
+        if (selectedPlacement) movePlacement(selectedPlacement, slotIndex);
       });
 
       document.addEventListener("dragstart", function (event) {
