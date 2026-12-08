@@ -64,7 +64,7 @@
     .number-items { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
     .object-items {
       display: flex; flex-direction: row; flex-wrap: wrap-reverse; align-items: flex-end;
-      align-content: flex-start; justify-content: flex-start; gap: 7px; width: 100%; margin-top: auto;
+      align-content: flex-start; justify-content: flex-start; gap: 10px; width: 100%; margin-top: auto;
     }
     .slot.over, .slot:focus-visible { border-color: var(--green); background: #edf7ee; box-shadow: 0 0 0 3px #28725a1a; outline: none; }
     .placed-row {
@@ -72,6 +72,12 @@
       cursor: grab; user-select: none;
     }
     .placed-row:active { cursor: grabbing; }
+    .object-placement { position: relative; }
+    .object-placement .remove {
+      position: absolute; top: -5px; right: -5px; z-index: 1;
+      width: 14px; height: 14px; padding: 0; border: 1px solid #cde3d1;
+      border-radius: 50%; background: #ffffff; font-size: 12px;
+    }
     .placed {
       display: inline-flex; align-items: center; justify-content: center; min-height: 28px;
       border: 1px solid #cde3d1; border-radius: 8px; background: #eaf4ed; padding: 3px 9px;
@@ -295,7 +301,8 @@
             objectItems.className = "object-items";
             items.forEach(function (item) {
               const placed = document.createElement("div");
-              placed.className = "placed-row" + (selectedPlacement === item.id ? " selected" : "");
+              placed.className = "placed-row " + (item.kind === "object" ? "object-placement" : "number-placement") +
+                (selectedPlacement === item.id ? " selected" : "");
               placed.draggable = true;
               placed.dataset.placement = item.id;
               placed.setAttribute("role", "button");
